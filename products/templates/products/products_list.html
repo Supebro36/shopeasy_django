@@ -2,7 +2,7 @@
 <ul>
     {% for p in products %}
     <li>
-        <a href="{% url 'products_detail' p.id %}">
+        <a href="{% url 'products:detail' p.id %}">
             {{p.id}} {{p.name}} - ₹{{p.price}} [{{p.stock}}]
         </a>
     </li>

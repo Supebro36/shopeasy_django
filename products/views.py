@@ -1,7 +1,9 @@
-from django.shortcuts import render
+from django.shortcuts import render,redirect
 from .models import Product
-from django.http.response import Http404
-from django.urls import reverse
+from django.http.response import JsonResponse
+# from django.urls import reverse
+from django.http.request import HttpRequest
+from django.views.decorators.http import require_GET,require_http_methods, require_POST 
 
 temp_data=[
     {"id":1,"name":"pen","price":23.65,"stock":34},
@@ -16,18 +18,25 @@ temp_data=[
 ]
 
 # Create your views here.
-
+@require_http_methods(["GET","POST"])
 def product_list(request):
-    #data=Product.objects.all()
-
-    # context={"Products":data,}
-    url= reverse("products_detail",kwargs={"pk":7})
-    print(url)
+    if request.POST:
+        # todo: add a temp data to thetemp_data list
+        # but this data should be coming from POST Json body.
+        return
+    
+    data=temp_data[:]
+    
+    max_price=request.GET.get("max_price")
+    if max_price:
+        for pr in temp_data :
+            if pr ["price"]>float(max_price):
+                data.remove(pr)
 
     return render(
         request,
         "products/products_list.html",
-        {"products":temp_data}
+        {"products":data},
     )
 
 def products_detail(request,pk):
@@ -39,7 +48,9 @@ def products_detail(request,pk):
             break
 
     if not data:
-        return Http404(f"Producst with {pk} is dose not exist.")
+        # print("")
+        return redirect("products:list")
+        # return Http404(f"Producst with {pk} is dose not exist.")
     
     return render(
         request,
@@ -48,4 +59,26 @@ def products_detail(request,pk):
             "data":data
         },  
     )
+
+def product_json(request,pk:int):
+    data={}
+
+    for i in temp_data:
+        if i["id"]==pk:
+            data=i
+            break
+    
+    if not data :
+        return JsonResponse(
+            {
+            "error":f"Products with id :'{pk}'does not exist",
+            "status_code": 404,
+        })
+    
+    return JsonResponse({
+        "id":data["id"],
+        "name":data["name"],
+        "price":data["price"],                
+        "stock":data["stock"],
+    })
 
