@@ -1,9 +1,10 @@
-from django.shortcuts import render,redirect
+import json
+from django.shortcuts import render
 from .models import Product
-from django.http.response import JsonResponse
-# from django.urls import reverse
-from django.http.request import HttpRequest
+from django.http.response import JsonResponse,HttpResponse
 from django.views.decorators.http import require_GET,require_http_methods, require_POST 
+from django.views.decorators.csrf import csrf_exempt
+from django.http import Http404,HttpRequest
 
 temp_data=[
     {"id":1,"name":"pen","price":23.65,"stock":34},
@@ -18,26 +19,41 @@ temp_data=[
 ]
 
 # Create your views here.
+@csrf_exempt
 @require_http_methods(["GET","POST"])
-def product_list(request):
-    if request.POST:
-        # todo: add a temp data to thetemp_data list
-        # but this data should be coming from POST Json body.
-        return
-    
-    data=temp_data[:]
-    
-    max_price=request.GET.get("max_price")
-    if max_price:
-        for pr in temp_data :
-            if pr ["price"]>float(max_price):
-                data.remove(pr)
+def product_list(request: HttpRequest):
 
-    return render(
-        request,
-        "products/products_list.html",
-        {"products":data},
-    )
+    if request.method == "POST":
+        body= json.loads(request.body)
+
+        last_item= temp_data[-1]
+
+        new_product={
+            "id":last_item["id"]+1,
+            "name":body["name"],
+            "price":body["price"],
+            "stock":body["stock"]
+        }
+    temp_data.append(new_product)
+
+    return JsonResponse({
+        "message":"Product added successfully",
+        "status":201
+    })
+
+    
+    
+    # max_price=request.GET.get("max_price")
+    # if max_price:
+    #     for pr in temp_data :
+    #         if pr ["price"]>float(max_price):
+    #             data.remove(pr)
+
+    # return render(
+    #     request,
+    #     "products/products_list.html",
+    #     {"products":data},
+    # )
 
 def products_detail(request,pk):
     data={}
@@ -48,9 +64,9 @@ def products_detail(request,pk):
             break
 
     if not data:
-        # print("")
-        return redirect("products:list")
-        # return Http404(f"Producst with {pk} is dose not exist.")
+        # # print("")
+        # return redirect("products:list")
+        raise Http404(f"Producst with {pk} is dose not exist.")
     
     return render(
         request,
@@ -82,3 +98,36 @@ def product_json(request,pk:int):
         "stock":data["stock"],
     })
 
+@require_GET
+def search_products(request:HttpRequest):
+    query = request.GET.get("q")
+
+    if not query:
+        raise Http404("please providea query")
+
+    try:
+        q=query.strip()
+        data=next((x for x in temp_data if x["name"].casefold()==q.casefold()))
+    except Exception:
+        raise Http404(f"{id} does not exist")
+    return render(
+        request,
+        "products/products_list.html",
+        {"products":data},
+    )
+
+
+    # data={}
+
+    # search=request.GET.get("search")
+
+    # for search in temp_data :
+    #     if  data['name'] == search :
+    #         data = search            
+    #         break
+
+    # return render(
+    #     request,
+    #     "products/products_list.html",
+    #     {"products":data},
+    # )
