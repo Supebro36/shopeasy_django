@@ -79,7 +79,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': "ShopEasy",
+        'NAME': "shopeasy_django",
         "USER" : "sup",
         "PASSWORD" : "011100011000",
         "HOST":"localhost",
@@ -128,3 +128,9 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# DEBUG= False
+# ALLOWED_HOSTS=["*"]
+
+# DEBUG=True
+# ALLOWED_HOSTS=[]
